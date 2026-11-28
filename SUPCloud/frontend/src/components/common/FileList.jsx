@@ -1,12 +1,12 @@
 import React from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Eye, Download, Trash2, Edit, Move, Folder } from 'lucide-react';
+import { Eye, Download, Trash2, Edit, Move, Folder, Share2 } from 'lucide-react';
 import ActionMenu from './ActionMenu';
 import FileIcon from './FileIcon';
 import { formatBytes } from '../../utils/formatBytes';
 import { fileService } from '../../services/fileService';
-import { addToast, openRenameModal, openMoveModal, openFileViewerModal } from '../../store/uiSlice';
+import { addToast, openRenameModal, openMoveModal, openShareModal, openFileViewerModal } from '../../store/uiSlice';
 import { removeFile } from '../../store/filesSlice';
 import { refreshUser } from '../../utils/refreshUser';
 
@@ -118,9 +118,14 @@ const FileListItem = ({ file, variant = 'default' }) => {
     dispatch(openMoveModal({ item: file, type: 'file' }));
   };
 
+  const handleShare = () => {
+    dispatch(openShareModal({ item: file, type: 'file' }));
+  };
+
   const menuItems = [
     { label: 'Prévisualiser', icon: Eye, onClick: handlePreview },
     { label: 'Télécharger', icon: Download, onClick: handleDownload },
+    { label: 'Partager', icon: Share2, onClick: handleShare },
     { label: 'Renommer', icon: Edit, onClick: handleRename },
     { label: 'Déplacer', icon: Move, onClick: handleMove },
     { label: 'Supprimer', icon: Trash2, onClick: handleDelete, danger: true },

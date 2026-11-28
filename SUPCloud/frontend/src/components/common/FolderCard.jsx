@@ -1,10 +1,10 @@
 import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Folder, Edit, Move, Trash2, Download } from 'lucide-react';
+import { Folder, Edit, Move, Trash2, Download, Share2 } from 'lucide-react';
 import ActionMenu from './ActionMenu';
 import { folderService } from '../../services/folderService';
-import { addToast, openRenameModal, openMoveModal } from '../../store/uiSlice';
+import { addToast, openRenameModal, openMoveModal, openShareModal } from '../../store/uiSlice';
 import { removeFolder } from '../../store/foldersSlice';
 import { refreshUser } from '../../utils/refreshUser';
 import { getDraggedItem, isSupCloudDrag, moveItemToFolder } from '../../utils/moveItem';
@@ -48,6 +48,10 @@ const FolderCard = ({ folder, onDragStart, onDragEnd, isDragging }) => {
 
   const handleMove = () => {
     dispatch(openMoveModal({ item: folder, type: 'folder' }));
+  };
+
+  const handleShare = () => {
+    dispatch(openShareModal({ item: folder, type: 'folder' }));
   };
 
   const handleDelete = async () => {
@@ -112,6 +116,7 @@ const FolderCard = ({ folder, onDragStart, onDragEnd, isDragging }) => {
 
   const menuItems = [
     { label: 'Télécharger (ZIP)', icon: Download, onClick: handleDownload },
+    { label: 'Partager', icon: Share2, onClick: handleShare },
     { label: 'Renommer', icon: Edit, onClick: handleRename },
     { label: 'Déplacer', icon: Move, onClick: handleMove },
     { label: 'Supprimer', icon: Trash2, onClick: handleDelete, danger: true },

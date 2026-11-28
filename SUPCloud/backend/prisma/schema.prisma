@@ -27,6 +27,7 @@ model User {
   files         File[]
   folders       Folder[]
   trashItems    TrashItem[]
+  shareLinks    ShareLink[]
 
   @@map("users")
 }
@@ -44,6 +45,7 @@ model Folder {
   updatedAt    DateTime @updatedAt
 
   files        File[]
+  shareLink    ShareLink?
 
   @@index([trashItemId])
   @@map("folders")
@@ -63,6 +65,8 @@ model File {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  shareLink    ShareLink?
+
   @@index([trashItemId])
   @@map("files")
 }
@@ -78,4 +82,26 @@ model TrashItem {
   createdAt DateTime @default(now())
 
   @@map("trash_items")
+}
+
+// Lien de partage public d'un fichier OU d'un dossier (un seul lien par élément).
+// Supprimé automatiquement avec l'élément partagé ou son propriétaire.
+model ShareLink {
+  id            String    @id @default(uuid())
+  token         String    @unique // secret aléatoire placé dans l'adresse du lien
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileId        String?   @unique
+  file          File?     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  folderId      String?   @unique
+  folder        Folder?   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  canDownload   Boolean   @default(true) // faux = aperçu seul
+  expiresAt     DateTime? // vide = sans expiration
+  viewCount     Int       @default(0)
+  downloadCount Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("share_links")
 }

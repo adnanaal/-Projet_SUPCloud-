@@ -11,6 +11,9 @@ const folderRoutes = require('./routes/folderRoutes');
 const fileRoutes = require('./routes/fileRoutes');
 const trashRoutes = require('./routes/trashRoutes');
 const searchRoutes = require('./routes/searchRoutes');
+const shareRoutes = require('./routes/shareRoutes');
+const publicShareRoutes = require('./routes/publicShareRoutes');
+const { publicShareLimiter } = require('./middleware/rateLimit');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 const toPublicUser = require('./utils/publicUser');
@@ -75,6 +78,10 @@ app.use('/api/trash', trashRoutes);
 
 // Routes recherche
 app.use('/api/search', searchRoutes);
+
+// Routes de partage : gestion des liens (connecté) et consultation publique (sans compte)
+app.use('/api/shares', shareRoutes);
+app.use('/api/public/shares', publicShareLimiter, publicShareRoutes);
 
 // Routes OAuth2
 

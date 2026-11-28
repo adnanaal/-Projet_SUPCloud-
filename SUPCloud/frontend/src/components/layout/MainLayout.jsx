@@ -5,6 +5,7 @@ import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 import ToastContainer from '../common/ToastContainer';
 import MoveModal from '../common/MoveModal';
+import ShareModal from '../common/ShareModal';
 import { setSidebarOpen } from '../../store/uiSlice';
 
 const MainLayout = ({ children }) => {
@@ -37,6 +38,7 @@ const MainLayout = ({ children }) => {
         <main key={location.pathname} className="animate-page-in p-4 sm:p-6 lg:p-8 pb-28">{children}</main>
       </div>
       <MoveModal />
+      <ShareModal />
       <ToastContainer />
     </div>
   );

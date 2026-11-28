@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Folder, Trash2, Clock, HardDrive, Settings as SettingsIcon } from 'lucide-react';
+import { Home, Folder, Trash2, Clock, Share2, HardDrive, Settings as SettingsIcon } from 'lucide-react';
 import { setSidebarOpen, isDesktopScreen } from '../../store/uiSlice';
 import { formatBytes } from '../../utils/formatBytes';
 import { getStorageInfo } from '../../utils/storage';
@@ -19,6 +19,7 @@ const Sidebar = () => {
     { path: '/home', icon: Home, label: 'Accueil' },
     { path: '/files', icon: Folder, label: 'Mes fichiers' },
     { path: '/recents', icon: Clock, label: 'Récents' },
+    { path: '/shared', icon: Share2, label: 'Partagés' },
     { path: '/trash', icon: Trash2, label: 'Corbeille' },
     { path: '/settings', icon: SettingsIcon, label: 'Paramètres' },
   ];

@@ -52,6 +52,10 @@ const itemName = z.preprocess(
 
 const idParams = z.object({ id });
 
+// Secret d'un lien de partage (32 caractères base64url) : refus immédiat de tout autre format
+const shareToken = z.string().regex(/^[A-Za-z0-9_-]{20,64}$/, { error: 'Lien de partage invalide' });
+const expiresIn = z.enum(['1h', '1d', '7d', '30d', 'never'], { error: 'Durée de validité invalide' });
+
 module.exports = {
   idParams,
   register: { body: z.object({ email, password: newPassword, name: personName }) },
@@ -77,6 +81,33 @@ module.exports = {
   renameFile: { params: idParams, body: z.object({ name: itemName }) },
   moveFile: { params: idParams, body: z.object({ folderId: optionalParentId }) },
   byId: { params: idParams },
+  createShare: {
+    body: z
+      .object({
+        fileId: id.optional(),
+        folderId: id.optional(),
+        expiresIn: expiresIn.default('7d'),
+        canDownload: z.boolean({ error: 'Option de téléchargement invalide' }).default(true),
+      })
+      .refine((body) => Boolean(body.fileId) !== Boolean(body.folderId), {
+        error: 'Indiquez un fichier ou un dossier à partager (un seul)',
+      }),
+  },
+  lookupShare: {
+    query: z
+      .object({ fileId: id.optional(), folderId: id.optional() })
+      .refine((query) => Boolean(query.fileId) !== Boolean(query.folderId), { error: 'Indiquez un fichier ou un dossier' }),
+  },
+  updateShare: {
+    params: idParams,
+    body: z.object({
+      canDownload: z.boolean({ error: 'Option de téléchargement invalide' }).optional(),
+      expiresIn: z.union([expiresIn, z.literal('keep')]).optional(),
+    }),
+  },
+  publicShare: { params: z.object({ token: shareToken }), query: z.object({ folderId: id.optional() }) },
+  publicShareFile: { params: z.object({ token: shareToken, fileId: id }) },
+  publicShareFolder: { params: z.object({ token: shareToken, folderId: id }) },
   search: {
     query: z.object({
       q: z.preprocess(

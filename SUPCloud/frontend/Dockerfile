@@ -9,9 +9,10 @@ RUN npm ci
 
 COPY . .
 
-# Adresse du backend, vue par le NAVIGATEUR de l'utilisateur (pas par ce conteneur) :
-# elle est inscrite dans les fichiers générés, il faut donc reconstruire l'image pour la changer.
-ARG VITE_API_URL=http://localhost:3000
+# Adresse du backend vue par le NAVIGATEUR. Vide (par défaut) : même adresse que le site, nginx transmet
+# /api et /auth au backend. À renseigner seulement pour un backend hébergé ailleurs ; l'adresse est
+# inscrite dans les fichiers générés, il faut alors reconstruire l'image.
+ARG VITE_API_URL=
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 

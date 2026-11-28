@@ -45,4 +45,11 @@ const passwordCheckLimiter = createLimiter({
   message: 'Trop de tentatives avec un mot de passe incorrect.',
 });
 
-module.exports = { loginLimiter, registerLimiter, passwordCheckLimiter };
+// Liens de partage publics (sans compte) : 120 requêtes par minute et par adresse IP
+const publicShareLimiter = createLimiter({
+  windowMinutes: 1,
+  max: envNumber('PUBLIC_RATE_LIMIT_MAX', 120),
+  message: 'Trop de requêtes sur ce lien de partage.',
+});
+
+module.exports = { loginLimiter, registerLimiter, passwordCheckLimiter, publicShareLimiter };

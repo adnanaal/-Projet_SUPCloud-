@@ -1,6 +1,7 @@
 # SUPCloud : lance toute l'application (base de données, backend, frontend) avec « docker compose up ».
 # Aucune configuration n'est nécessaire : les secrets sont générés au premier démarrage.
-# Réglages facultatifs (ports, connexion Google/GitHub/Microsoft...) : copier .env.example en .env.
+# Une seule adresse, un seul port : http://localhost:5173 (le frontend transmet /api et /auth au backend).
+# Réglages facultatifs (port, adresse publique, connexion Google/GitHub/Microsoft...) : copier .env.example en .env.
 name: supcloud
 
 x-backend-build: &backend-build
@@ -48,20 +49,23 @@ services:
       DB_NAME: supcloud
       JWT_SECRET: ${JWT_SECRET:-}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-5173}}
+      # Adresse sous laquelle les utilisateurs ouvrent le site : redirections OAuth2, CORS et adresse des liens de partage
+      FRONTEND_URL: ${PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      # Le backend est derrière le frontend (nginx) : il lit la vraie adresse IP des visiteurs
+      TRUST_PROXY: "1"
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-http://localhost:${BACKEND_PORT:-3000}/auth/google/callback}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-${PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}/auth/google/callback}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-http://localhost:${BACKEND_PORT:-3000}/auth/github/callback}
+      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-${PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}/auth/github/callback}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
-      MICROSOFT_CALLBACK_URL: ${MICROSOFT_CALLBACK_URL:-http://localhost:${BACKEND_PORT:-3000}/auth/microsoft/callback}
+      MICROSOFT_CALLBACK_URL: ${MICROSOFT_CALLBACK_URL:-${PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}/auth/microsoft/callback}
       MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-common}
-    ports:
-      - "${BACKEND_PORT:-3000}:3000"
+    # Pas de port publié : le backend n'est joignable que par le frontend, sur le réseau interne
     volumes:
       - uploads:/data/uploads
       - secrets:/data/secrets:ro
@@ -71,17 +75,17 @@ services:
       init-secrets:
         condition: service_completed_successfully
 
-  # Interface web : fichiers statiques servis par nginx
+  # Point d'entrée unique : interface web (fichiers statiques) et transmission de /api et /auth au backend, par nginx
   frontend:
     build:
       context: ./frontend
       args:
-        # Adresse de l'API vue par le navigateur (inscrite dans l'application à la construction)
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:${BACKEND_PORT:-3000}}
+        # Vide = l'API est appelée sur la même adresse que le site (recommandé)
+        VITE_API_URL: ${VITE_API_URL:-}
     image: supcloud-frontend
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-5173}:8080"
+      - "${APP_PORT:-5173}:8080"
     depends_on:
       backend:
         condition: service_healthy

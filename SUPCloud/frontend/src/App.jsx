@@ -12,6 +12,8 @@ import RecentsPage from './pages/RecentsPage';
 import TrashPage from './pages/TrashPage';
 import SettingsPage from './pages/SettingsPage';
 import SearchPage from './pages/SearchPage';
+import SharedPage from './pages/SharedPage';
+import PublicSharePage from './pages/PublicSharePage';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated } = useSelector((state) => state.auth);
@@ -26,6 +28,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/oauth-callback" element={<OAuthCallback />} />
+        <Route path="/s/:token" element={<PublicSharePage />} />
         <Route
           path="/home"
           element={
@@ -55,6 +58,14 @@ function App() {
           element={
             <ProtectedRoute>
               <RecentsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/shared"
+          element={
+            <ProtectedRoute>
+              <SharedPage />
             </ProtectedRoute>
           }
         />

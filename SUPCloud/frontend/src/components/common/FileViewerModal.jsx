@@ -14,7 +14,9 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Au-delà, seul le début d'un fichier texte est affiché (évite de figer la page)
 const MAX_TEXT_PREVIEW_BYTES = 1000000;
 
-const FileViewerModal = ({ isOpen, onClose, file, files = [], onNavigate }) => {
+// fetchBlob(fileId) : lecture du contenu (par défaut, l'API authentifiée) ; canDownload : afficher les boutons de
+// téléchargement ; onDownload(file) : remplace le téléchargement par défaut (liens de partage publics)
+const FileViewerModal = ({ isOpen, onClose, file, files = [], onNavigate, fetchBlob = fileService.downloadFile, canDownload = true, onDownload }) => {
   const [previewUrl, setPreviewUrl] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -117,7 +119,7 @@ const FileViewerModal = ({ isOpen, onClose, file, files = [], onNavigate }) => {
     try {
       if (isText) {
         // Pour les fichiers texte, charger le contenu en texte (début du fichier seulement s'il est très gros)
-        const blob = await fileService.downloadFile(file.id);
+        const blob = await fetchBlob(file.id);
         const truncated = blob.size > MAX_TEXT_PREVIEW_BYTES;
         const text = await (truncated ? blob.slice(0, MAX_TEXT_PREVIEW_BYTES) : blob).text();
         setTextContent(text);
@@ -125,7 +127,7 @@ const FileViewerModal = ({ isOpen, onClose, file, files = [], onNavigate }) => {
       } else {
         // Pour les autres types, charger en blob avec timeout
         const blob = await Promise.race([
-          fileService.downloadFile(file.id),
+          fetchBlob(file.id),
           new Promise((_, reject) =>
             setTimeout(() => reject(new Error('Timeout: Le fichier met trop de temps à charger')), 30000)
           )
@@ -169,8 +171,12 @@ const FileViewerModal = ({ isOpen, onClose, file, files = [], onNavigate }) => {
   };
 
   const handleDownload = async () => {
+    if (onDownload) {
+      onDownload(file);
+      return;
+    }
     try {
-      const blob = await fileService.downloadFile(file.id);
+      const blob = await fetchBlob(file.id);
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -207,7 +213,7 @@ const FileViewerModal = ({ isOpen, onClose, file, files = [], onNavigate }) => {
         if (['text', null].includes(getPreviewType(adjacentFile))) return;
 
         try {
-          const blob = await fileService.downloadFile(adjacentFile.id);
+          const blob = await fetchBlob(adjacentFile.id);
           const url = window.URL.createObjectURL(blob);
           cacheRef.current[adjacentFile.id] = url;
         } catch (err) {
@@ -278,13 +284,15 @@ const FileViewerModal = ({ isOpen, onClose, file, files = [], onNavigate }) => {
             {file?.name}
           </h3>
           <div className="flex items-center space-x-2">
-            <button
-              onClick={handleDownload}
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-              title="Télécharger"
-            >
-              <Download size={20} className="text-gray-600" />
-            </button>
+            {canDownload && (
+              <button
+                onClick={handleDownload}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Télécharger"
+              >
+                <Download size={20} className="text-gray-600" />
+              </button>
+            )}
             <button
               onClick={onClose}
               className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -330,12 +338,14 @@ const FileViewerModal = ({ isOpen, onClose, file, files = [], onNavigate }) => {
                 <h4 className="text-lg font-medium text-gray-900 mb-2">Prévisualisation non disponible</h4>
                 <p className="text-sm text-gray-500 mb-1">Ce type de fichier ne peut pas être prévisualisé.</p>
                 <p className="text-xs text-gray-400 mb-4">{file?.mimeType}</p>
-                <button
-                  onClick={handleDownload}
-                  className="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
-                >
-                  Télécharger le fichier
-                </button>
+                {canDownload && (
+                  <button
+                    onClick={handleDownload}
+                    className="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
+                  >
+                    Télécharger le fichier
+                  </button>
+                )}
               </div>
             </div>
           ) : previewUrl || isText ? (
@@ -475,12 +485,14 @@ const FileViewerModal = ({ isOpen, onClose, file, files = [], onNavigate }) => {
                     </div>
                     <h4 className="text-lg font-medium text-gray-900 mb-2">Prévisualisation non disponible</h4>
                     <p className="text-sm text-gray-500 mb-4">Ce type de fichier ne peut pas être prévisualisé.</p>
-                    <button
-                      onClick={handleDownload}
-                      className="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
-                    >
-                      Télécharger le fichier
-                    </button>
+                    {canDownload && (
+                      <button
+                        onClick={handleDownload}
+                        className="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
+                      >
+                        Télécharger le fichier
+                      </button>
+                    )}
                   </div>
                 </div>
               ) : (
