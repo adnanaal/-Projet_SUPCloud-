@@ -13,15 +13,16 @@ https://github.com/adnanaal/-Projet_SUPCloud-
 ## 🚀 Stack Technologique
 
 ### Backend
-- **Runtime**: Node.js 20+
+- **Runtime**: Node.js 24
 - **Framework**: Express.js
 - **Base de données**: PostgreSQL
 - **ORM**: Prisma
 - **Authentification**: JWT + Passport.js
-- **OAuth2**: Passport avec Google/GitHub strategy
+- **OAuth2**: Passport avec Google, GitHub et Microsoft
 - **Upload**: Multer
 - **Compression**: Archiver (ZIP)
 - **Validation**: Zod
+- **Sécurité**: Helmet, express-rate-limit, bcrypt
 
 ### Frontend
 - **Framework**: React 18+
@@ -36,14 +37,15 @@ https://github.com/adnanaal/-Projet_SUPCloud-
 
 ### Infrastructure
 - **Conteneurisation**: Docker + Docker Compose
-- **Volumes**: Persistants pour PostgreSQL et fichiers
+- **Serveur web**: nginx (fichiers statiques et transmission de `/api` et `/auth` au backend)
+- **Volumes**: Persistants pour PostgreSQL, les fichiers et les secrets
 
 ## ✨ Fonctionnalités Principales
 
 ### Gestion des utilisateurs
 - Inscription et connexion
 - Authentification locale (email/mot de passe)
-- Authentification OAuth2 (Google, GitHub)
+- Authentification OAuth2 (Google, GitHub, Microsoft)
 - Page de paramètres utilisateur
 - Modification du mot de passe
 - Gestion des connexions OAuth2
@@ -66,10 +68,16 @@ https://github.com/adnanaal/-Projet_SUPCloud-
 - PDF
 
 ### Corbeille
-- Suppression vers la corbeille
+- Suppression vers la corbeille (conservation de 30 jours)
 - Liste des éléments supprimés
 - Restauration depuis la corbeille
-- Suppression définitive
+- Suppression définitive et vidage de la corbeille
+
+### Recherche et partage
+- Recherche par nom avec suggestions
+- Partage par lien public d'un fichier ou d'un dossier, sans compte pour le destinataire
+- Options : durée de validité et « aperçu seul » ou téléchargement
+- Page « Partagés » pour gérer tous ses liens
 
 ### Interface
 - Interface web moderne et réactive
@@ -115,64 +123,59 @@ SUPCloud/
 │   └── README.md         # Documentation frontend
 ├── docs/              # Documentation
 │   ├── tech/            # Documentation technique
-│   ├── user/            # Manuel utilisateur
-│   └── PLAN_DEVELOPPEMENT.md # Plan de développement
+│   └── user/            # Manuel utilisateur et captures d'écran
+├── PLAN_DEVELOPPEMENT.md # Plan de développement
 ├── sujet.txt          # Sujet du projet
 └── readme.md          # Ce fichier
 ```
 
-## 🔧 Installation
+## 🔧 Installation et lancement
 
-### Prérequis
+### Avec Docker (recommandé)
 
-- Node.js 20+
-- PostgreSQL 18+
-- Docker (pour la conteneurisation)
+Prérequis : Docker et Docker Compose (inclus dans Docker Desktop). Aucune autre installation n'est nécessaire.
 
-### Installation locale
-
-1. Cloner le repository
 ```bash
 git clone https://github.com/adnanaal/-Projet_SUPCloud-.git
-cd SUPCloud
+cd -Projet_SUPCloud-/SUPCloud   # dossier qui contient docker-compose.yml
+docker compose up -d --build
 ```
 
-2. Installer le backend
+L'application est alors accessible sur **http://localhost:5173** (une seule adresse, un seul port : nginx transmet `/api` et `/auth` au backend, qui n'est pas exposé).
+
+- La base est vide au premier lancement : créer d'abord un compte avec le bouton d'inscription.
+- Aucune configuration n'est nécessaire : la clé des jetons et le mot de passe de la base sont générés au premier démarrage et conservés dans un volume.
+- Les données (base, fichiers, secrets) sont conservées après `docker compose down`. Seul `docker compose down -v` les efface.
+- Réglages facultatifs (port, adresse publique des liens de partage, connexions Google/GitHub/Microsoft) : copier `.env.example` en `.env`.
+
+Commandes utiles :
+
 ```bash
+docker compose ps -a          # état des services
+docker compose logs backend   # journaux d'un service
+docker compose down           # arrête et supprime les conteneurs (données conservées)
+```
+
+Si le port 5173 est déjà utilisé, définir un autre port avant le lancement (PowerShell : `$env:APP_PORT = 5273`).
+
+### Mode développement (sans Docker)
+
+Prérequis : Node.js 24, PostgreSQL et un fichier `backend/.env` (modèle : `backend/.env.example`).
+
+```bash
+# Terminal 1 : backend
 cd backend
 npm install
-cp .env.example .env
-# Éditer .env avec vos configurations
-npm run prisma:migrate
-npm run prisma:generate
-```
-
-3. Installer le frontend
-```bash
-cd ../frontend
-npm install
-```
-
-4. Démarrer les serveurs
-```bash
-# Terminal 1 - Backend
-cd backend
+npx prisma migrate deploy
 npm run dev
 
-# Terminal 2 - Frontend
+# Terminal 2 : frontend
 cd frontend
+npm install
 npm run dev
 ```
 
-L'application sera accessible sur :
-- Frontend : http://localhost:5173
-- Backend API : http://localhost:3000
-
-### Installation avec Docker
-
-```bash
-docker-compose up
-```
+Le site est sur http://localhost:5173 ; le serveur de développement transmet `/api` et `/auth` au backend (port 3000). Les deux modes utilisent les mêmes ports : ne pas les lancer en même temps.
 
 ## 📊 Architecture
 
@@ -187,19 +190,20 @@ Les fichiers eux-mêmes sont stockés sur le système de fichiers (volume Docker
 ## 🔐 Sécurité
 
 - Hachage des mots de passe avec bcrypt
-- Authentification JWT
+- Authentification JWT (clé obligatoire, aucune valeur par défaut)
 - Middleware d'authentification sur les routes protégées
-- Validation des données avec Zod
-- OAuth2 pour l'authentification tierce
-- Pas de secrets en clair dans le code
+- Validation de toutes les entrées avec Zod
+- Limitation des tentatives de connexion, en-têtes de sécurité (Helmet)
+- OAuth2 pour l'authentification tierce, rattachement par e-mail seulement si l'adresse est vérifiée par le fournisseur
+- Pas de secrets en clair dans le code, les images ni l'historique Git
 
 ## 📝 Documentation
 
-- [Plan de développement](docs/PLAN_DEVELOPPEMENT.md)
+- [Documentation technique](docs/tech/documentation_technique.pdf)
+- [Manuel utilisateur](docs/user/manuel_utilisateur.pdf)
+- [Plan de développement](PLAN_DEVELOPPEMENT.md)
 - [Documentation backend](backend/README.md)
 - [Documentation frontend](frontend/README.md)
-- [Documentation technique](docs/tech/) (à venir)
-- [Manuel utilisateur](docs/user/) (à venir)
 
 ## 🤝 Contribution
 
